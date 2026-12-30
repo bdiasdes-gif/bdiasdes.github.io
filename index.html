@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Date roulette</title>
+<meta name="claude:search" content="A phone-friendly spinning wheel that picks one of 22 long-distance date ideas for a couple. Spin it, read how the date works, and tick it off so it never comes up twice. Includes a second wheel for countries and a secret character dealer for a guess-who date. Green and white checkered border with hand-drawn lettering. Also: date night spinner, virtual date generator.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--g:#12ae5b;--d:#07693a;--ink:#15201a;--p:#f6bcd8;--w:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--w);color:var(--ink);color-scheme:light;font:18px/1.45 'Patrick Hand','Comic Sans MS',cursive;overflow-x:clip}
+h1,h2,h3{font-family:Gaegu,'Patrick Hand',cursive;line-height:1.05;margin:0;color:var(--d)}
+h1{font-size:46px}h2{font-size:36px}h3{font-size:25px}p{margin:8px 0}
+main{max-width:620px;margin:auto;padding:22px 16px 44px}
+.check{height:26px;background:repeating-linear-gradient(90deg,var(--g) 0 44px,#fff 44px 88px);border-block:5px solid var(--g)}
+button{font:inherit;font-size:20px;min-height:50px;padding:8px 22px;border:3px solid var(--d);border-radius:16px 20px 14px 22px;background:#fff;color:var(--d);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--d);color:#fff}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:4px solid var(--p);outline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="check"></div>
+<main>
+<style>
+header{text-align:center}header p{margin:4px 0 10px}
+.wheel{position:relative;width:min(100%,460px);margin:auto}
+.wheel svg{display:block;width:100%;height:auto}
+.wheel .spin{transform-origin:200px 200px;transition:transform 4.2s cubic-bezier(.12,.75,.12,1)}
+.wheel text{font:15.5px 'Patrick Hand',cursive}
+.mid{text-align:center;margin:14px 0 0}.mid .go{font-size:26px;padding:8px 46px}
+</style>
+<header><h1>Bea + Matt's date roulette</h1><p id="left">Whoever spins has to send the invite.</p></header>
+<div class="wheel" id="w1"></div>
+<div class="mid"><button class="go" id="spin">Spin</button></div>
+
+<style>
+.card{margin-top:26px;padding:22px 20px;border:4px solid var(--g);border-radius:22px 28px 20px 30px;scroll-margin-top:12px}
+.card ol,.card ul{margin:8px 0;padding-left:24px}.card li{margin:4px 0}
+.sub{margin-top:20px;padding-top:18px;border-top:3px dashed var(--g)}
+.secret{background:var(--p);border-radius:18px;padding:18px;margin-top:14px;color:var(--ink)}.secret h3{color:var(--ink);font-size:32px}
+</style>
+<section class="card" id="card" hidden aria-live="polite">
+<h2 id="name"></h2><p id="how"></p>
+<div class="sub" id="country" hidden>
+<div class="wheel" id="w2"></div><div class="mid"><button class="go" id="spin2">Spin for a country</button></div>
+<div id="place"></div></div>
+<div class="sub" id="who" hidden>
+<ol><li>On your own phone, tap your name to see who you are tonight. Everyone gets one person a day, with no swaps.</li><li>Take 10 minutes to build a costume from your closet.</li><li>Have a normal first date in character. Answer truthfully, but never say your name or what you're famous for.</li><li>You each get 3 guesses. A wrong guess earns the other person a hint from you.</li></ol>
+<p>Right on the first guess is 3 points, the second is 2, the third is 1. The loser plans the next date.</p>
+<div class="row"><button data-me="0">I'm Bea</button><button data-me="1">I'm Matt</button></div>
+<div class="secret" id="ask" hidden><p id="askt"></p><button id="show">Show my character</button></div>
+<div class="secret" id="char" hidden></div></div>
+<div class="row"><button class="go" id="done">We did it</button><button id="again">Not tonight, spin again</button></div>
+</section>
+
+<style>
+.all{margin-top:36px}.all ul{list-style:none;margin:12px 0 0;padding:0}
+.all li{display:flex;align-items:center;border-bottom:2px solid #cdeedb}
+.all label{flex:none;display:grid;place-items:center;width:44px;height:48px;cursor:pointer}
+.all input{width:24px;height:24px;accent-color:var(--d);margin:0}
+.all li button{flex:1;border:0;background:none;text-align:left;padding:8px 4px;color:var(--ink);border-radius:8px}
+.all li.x button{text-decoration:line-through;opacity:.6}
+</style>
+<section class="all"><h2>All the dates</h2><p>Tick one off and the wheel skips it. Ticks are saved on this phone only.</p><ul id="list"></ul>
+<div class="row"><button id="reset">Start over</button><button id="sure" hidden>Yes, clear every tick</button></div></section>
+</main>
+<div class="check"></div>
+<script>
+{
+const D=[
+['Movie night','Pick a movie, open it with Teleparty and press play together. Same snack on both ends.'],
+['Fancy dinner','Eat dinner together on video, properly dressed up. Candles count, sweatpants do not.'],
+['Surprise takeout','Order each other dinner. No hints until it arrives.'],
+['Escape room','Beat an online escape room as a team, over video.'],
+['Board games','Play Catan or Codenames online. Best of three.'],
+['Jigsaw race','You each get the same 300-piece puzzle. Start on video at the same time. First to finish wins, and the loser mails the winner a treat.'],
+['Portrait duel','Draw each other in 5 minutes with no erasing. Reveal on the count of three.'],
+['Photo hunt','Write a list of 10 things together, then take 30 minutes to photograph them all. Most found wins.'],
+['Café swap','Go to the same kind of café and choose each other\'s order. You have to finish it.'],
+['Slideshow night','Each present 5 slides on a ridiculous topic. Questions from the audience are encouraged.'],
+['$10 challenge','Give each other $10 to find the weirdest thing online. Reveal when both arrive.'],
+['Bucket list','Write a list of things to do together, then pick one and actually plan it.'],
+['Bob Ross night','Follow the same Bob Ross episode, then compare your happy little trees.'],
+['Dream trip pitch','Each pitch a trip in 5 minutes. The winner goes on the bucket list.'],
+['Murder mystery','Solve a two-person detective case together over video.'],
+['Country night','Spin for a country. Each order or cook a dish from there, share a screen to walk around it in Street View, and learn three phrases. Then rate it as a future trip.'],
+['Mystery flavors','Choose a snack for each other from an international market. Try them on video and rate them out of 10.'],
+['Museum heist','Take a virtual museum tour and each choose one piece to steal. Pitch your escape plan. Best plan wins.'],
+['Dream home','You have a pretend $1 million and 20 minutes on Zillow. Present your pick, then agree on one.'],
+['Learn it together','Follow the same short lesson, like a dance, a magic trick or origami. Then perform it for each other.'],
+['Time travel','Pick a decade. Dress, snack and watch something from it.'],
+['Guess who','You each get a secret person to be. Show up as them and work out who the other one is.']];
+const C=[
+['Japan','Ramen, sushi or onigiri','Shibuya Crossing and Fushimi Inari shrine'],['Italy','Pizza, pasta or tiramisu','the Colosseum and the canals of Venice'],
+['Mexico','Tacos, tamales or churros','the Zócalo and Chichén Itzá'],['Thailand','Pad thai, green curry or mango sticky rice','the Grand Palace and Chiang Mai\'s old city'],
+['Greece','Gyros, spanakopita or baklava','the Acropolis and Santorini'],['India','Butter chicken, dosa or samosas','the Taj Mahal and Jaipur'],
+['Morocco','Tagine, couscous or mint tea','Marrakech\'s main square and blue Chefchaouen'],['South Korea','Bibimbap, tteokbokki or fried chicken','Gyeongbokgung Palace and Busan'],
+['Brazil','Pão de queijo, feijoada or brigadeiros','Copacabana and Sugarloaf Mountain'],['Egypt','Koshari, falafel or basbousa','the pyramids of Giza and Luxor']];
+// Secret characters: Bea, no peeking!
+const P=[
+['Cleopatra','You ruled Egypt.|You dated Julius Caesar, then Mark Antony.|Your family was Greek, but you learned Egyptian.','Complain about an ex.'],
+['Taylor Swift','You grew up on a Christmas tree farm.|Your cats are named after TV characters.|Your lucky number is 13.','Hint that this date might end up in your work.'],
+['Shrek','You live in a swamp.|You compare yourself to an onion.|Your best friend is a donkey.','Ask them to respect your personal space.'],
+['Gordon Ramsay','You wanted to be a footballer first.|You were born in Scotland.|You are on TV a lot, often angry.','Criticize whatever they are eating.'],
+['Sherlock Holmes','You play the violin.|You share a flat with a doctor.|You notice everything.','Deduce three things about them from their background.'],
+['Dwayne "The Rock" Johnson','You played college football in Miami.|Your dad was in the same business as you.|You voiced a demigod.','Raise one eyebrow at least five times.'],
+['Albert Einstein','You worked in a patent office.|You play the violin.|You were once offered the presidency of a country.','Explain something simple in a very complicated way.'],
+['Darth Vader','You have two kids you met late.|You used to be a pilot.|You have trouble breathing.','Bring up family drama.'],
+['Beyoncé','You are from Houston.|You started out in a girl group.|You have kept bees.','Mention your husband without naming him.'],
+['Cinderella','You have two stepsisters.|You are good friends with mice.|You are strict about bedtime.','Say you need to leave soon, twice.'],
+['Napoleon','You were born on an island.|You were exiled to another island and escaped.|Russia did not go well.','Insist that you are of average height.'],
+['SpongeBob SquarePants','You work in fast food and love it.|Your pet is a snail.|You keep failing your driving test.','Say how much you love your job.'],
+['Frida Kahlo','You painted yourself many times.|You kept monkeys as pets.|You married another artist, twice.','Offer to paint their portrait.'],
+['Batman','You have a butler.|You only go out at night.|You are extremely rich.','Get weirdly defensive about where you were last night.'],
+['Marie Curie','You won two Nobel Prizes.|You were born in Warsaw.|Your notebooks are still not safe to touch.','Offer them something glowing.'],
+['Elsa','You are close with your sister.|You wear gloves for a reason.|You have built your own castle.','Say the cold does not bother you, without the famous wording.'],
+['William Shakespeare','Your wife is named Anne.|You had twins.|You invented a lot of words.','Make up a word and use it three times.'],
+['Pelé','You won three World Cups.|You are from Brazil.|You are known by one short nickname.','Turn something nearby into a ball.'],
+['Hermione Granger','Your parents are dentists.|Your cat is large and orange.|Your two best friends would be lost without you.','Correct their pronunciation.'],
+['Barbie','You have had more than 200 jobs.|You own a very pink house.|You are from Wisconsin.','Mention three different careers.'],
+['Julius Caesar','A month is named after you.|You were once kidnapped by pirates.|You do not trust your coworkers.','Look nervous whenever a friend is mentioned.'],
+['Oprah Winfrey','You hosted a talk show for 25 years.|You have a famous book club.|You once gave a whole audience cars.','Give them something with huge enthusiasm.'],
+['Dracula','You live in a castle in Transylvania.|You sleep all day.|You avoid garlic.','Compliment their neck.'],
+['Serena Williams','Your sister is in the same business.|Your dad was your coach.|You have won 23 of your sport\'s biggest titles.','Turn something into a competition.'],
+['Willy Wonka','You own a factory.|Your staff love to sing.|You once gave tours to five kids. It went badly.','Offer them candy with a warning.'],
+['Mozart','You wrote music at age five.|You toured Europe as a kid.|You are from Salzburg.','Hum something and claim you just wrote it.'],
+['Santa Claus','You work one night a year.|You travel for work.|You have a very detailed list.','Ask if they have been good.'],
+['Iron Man','You built your first suit in a cave.|Your assistant is a computer.|You live by the ocean in Malibu.','Brag about something you built.'],
+['Amelia Earhart','You grew up in Kansas.|You crossed the Atlantic alone in 1932.|You had your own clothing line.','Be vague about your travel plans.'],
+['The Mona Lisa','You live in Paris.|You were stolen in 1911.|Millions of people come to stare at you.','Never fully smile.'],
+['The Grinch','You live on a mountain.|Your dog does most of the work.|You had a big change of heart.','Complain about noisy neighbors.'],
+['*','','Order food the way they would, and use their most overused phrase twice.']];
+const $=i=>document.getElementById(i),S=Math.PI*2;
+let done=[];try{done=JSON.parse(localStorage.getItem('dr-done'))||[]}catch(e){}
+const save=()=>{try{localStorage.setItem('dr-done',JSON.stringify(done))}catch(e){}};
+const xy=(a,r)=>[200+r*Math.sin(a),200-r*Math.cos(a)].map(v=>v.toFixed(1)).join(' ');
+function draw(el,items){const n=items.length,s=S/n;
+ el.innerHTML='<svg viewBox="-4 -14 408 424" role="img" aria-label="Wheel with '+n+' choices"><g class="spin">'+items.map((t,i)=>{const g=i%2===0,a=i*s,m=(i+.5)*360/n-90;
+ return '<g data-i="'+i+'"><path d="M200 200L'+xy(a,194)+'A194 194 0 0 1 '+xy(a+s,194)+'Z" fill="'+(g?'#07803f':'#fff')+'" stroke="#07693a" stroke-width="2"/><text x="386" y="205" text-anchor="end" transform="rotate('+m+' 200 200)" fill="'+(g?'#fff':'#15201a')+'">'+t+'</text></g>'}).join('')+
+ '<circle cx="200" cy="200" r="194" fill="none" stroke="#07693a" stroke-width="7"/></g><circle cx="200" cy="200" r="34" fill="#f6bcd8" stroke="#07693a" stroke-width="5"/><path d="M200 218c-26-17-19-33-9-33 5 0 8 3 9 7 1-4 4-7 9-7 10 0 17 16-9 33z" fill="#07693a"/><path d="M200 30L183-8Q200-16 217-8Z" fill="#f6bcd8" stroke="#07693a" stroke-width="4" stroke-linejoin="round"/></svg>'}
+const rot=new Map();
+function spin(el,n,i,cb){const s=360/n,cur=rot.get(el)||0,j=(Math.random()-.5)*s*.6,to=-(i+.5)*s+j;let r=to;while(r<cur+1800)r+=360;rot.set(el,r);el.querySelector('.spin').style.transform='rotate('+r+'deg)';setTimeout(cb,matchMedia('(prefers-reduced-motion:reduce)').matches?50:4400)}
+draw($('w1'),D.map(d=>d[0]));draw($('w2'),C.map(c=>c[0]));
+let now=-1;
+function paint(){$('list').innerHTML=D.map((d,i)=>'<li class="'+(done.includes(i)?'x':'')+'"><label><input type="checkbox" id="t'+i+'" aria-label="Done: '+d[0]+'" '+(done.includes(i)?'checked':'')+'></label><button data-d="'+i+'">'+d[0]+'</button></li>').join('');
+ $('w1').querySelectorAll('[data-i]').forEach(g=>g.style.opacity=done.includes(+g.dataset.i)?.28:1);
+ const l=D.length-done.length;$('left').textContent=l?l+' dates left. Whoever spins has to send the invite.':'You did every single one. Start over?';$('spin').disabled=!l;
+ $('done').textContent=done.includes(now)?'Done!':'We did it';$('done').disabled=done.includes(now)}
+function open(i){now=i;$('name').textContent=D[i][0];$('how').textContent=D[i][1];$('country').hidden=i!==15;$('who').hidden=i!==21;$('ask').hidden=$('char').hidden=true;$('place').textContent='';$('card').hidden=false;paint();$('card').scrollIntoView({behavior:'smooth',block:'start'})}
+function go(){const o=D.map((_,i)=>i).filter(i=>!done.includes(i));if(!o.length)return;const pool=o.length>1?o.filter(i=>i!==now):o,i=pool[Math.floor(Math.random()*pool.length)];$('spin').disabled=true;$('card').hidden=true;spin($('w1'),D.length,i,()=>{$('spin').disabled=false;open(i)})}
+$('spin').onclick=go;$('again').onclick=()=>{scrollTo({top:0,behavior:'smooth'});go()};
+$('done').onclick=()=>{if(!done.includes(now))done.push(now);save();paint()};
+$('list').onclick=e=>{const b=e.target.closest('[data-d]');if(b)open(+b.dataset.d)};
+$('list').onchange=e=>{const i=+e.target.id.slice(1);done=done.filter(x=>x!==i);if(e.target.checked)done.push(i);save();paint();$('t'+i).focus()};
+$('reset').onclick=()=>{$('sure').hidden=!$('sure').hidden};$('sure').onclick=()=>{done=[];save();$('sure').hidden=true;paint()};
+$('spin2').onclick=()=>{$('spin2').disabled=true;$('place').textContent='';const i=Math.floor(Math.random()*C.length);spin($('w2'),C.length,i,()=>{$('spin2').disabled=false;$('place').innerHTML='<h3 style="margin-top:16px">'+C[i][0]+'</h3><p>Eat: '+C[i][1]+'.</p><p>Walk around: '+C[i][2]+'.</p>'})};
+// Same day + same name = same character, so refreshing can't swap it. The day rolls over at 5am.
+function deal(me){const t=new Date(Date.now()-5*36e5);let h=2166136261;for(const c of 'gw'+t.getFullYear()+'-'+t.getMonth()+'-'+t.getDate())h=Math.imul(h^c.charCodeAt(0),16777619);
+ const r=()=>{h=h+0x6D2B79F5|0;let x=Math.imul(h^h>>>15,1|h);x=x+Math.imul(x^x>>>7,61|x)^x;return((x^x>>>14)>>>0)/4294967296};
+ const a=P.map((_,i)=>i);for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return P[a[me]]}
+let me=0;const N=['Bea','Matt'];
+document.querySelectorAll('[data-me]').forEach(b=>b.onclick=()=>{me=+b.dataset.me;$('char').hidden=true;$('ask').hidden=false;$('askt').textContent='This is for '+N[me]+"'s eyes only. "+N[1-me]+', if you are reading this, put the phone down.'});
+$('show').onclick=()=>{const p=deal(me),o=N[1-me],s=p[0]==='*';$('ask').hidden=true;$('char').hidden=false;
+ $('char').innerHTML='<p>Tonight you are</p><h3>'+(s?o+'. Yes, really':p[0])+'</h3><ul>'+(s?['You are dating someone wonderful.','You know exactly how they talk, sit and laugh.','Tell a story from your life, from their side.']:p[1].split('|')).map(f=>'<li>'+f+'</li>').join('')+'</ul><p><b>Secret mission:</b> '+p[2]+'</p><button id="hide">Hide it</button>';$('hide').onclick=()=>{$('char').hidden=true}};
+paint();
+}
+</script></body></html>
