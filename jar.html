@@ -21,7 +21,8 @@ textarea{min-height:120px;resize:vertical;display:block}button{color:var(--d);cu
 </style></head><body><div class="check"></div><main>
 <h1>Our jar</h1><p id="count">One little note at a time.</p>
 <svg id="jar" viewBox="0 0 300 330" role="img" aria-label="A glass jar of folded notes"></svg>
-<form class="card" id="add"><h2>Add a note</h2>
+<form class="card" id="gate"><h2>What's the secret word?</h2><input id="word" aria-label="Secret word" autocomplete="off" autocapitalize="none"><button class="go">Open the jar</button></form>
+<form class="card" id="add" hidden><h2>Add a note</h2>
 <div class="who"><button type="button" data-n="Bea">I'm Bea</button><button type="button" data-n="Matt">I'm Matt</button></div>
 <textarea id="text" maxlength="1000" aria-label="Your note" placeholder="Today..."></textarea><button class="go" id="send">Drop it in</button></form>
 <p id="msg" role="status"></p>
@@ -31,30 +32,31 @@ textarea{min-height:120px;resize:vertical;display:block}button{color:var(--d);cu
 {
 const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzvqd13jQlL6FPzbamdtb3dpuMWLZV5UZbgCQCWrEzdaYbdSqhs1vPr7Kk382n5nyqt4g/exec';
 const $=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem('jar-'+k)||''}catch(e){return''}},put=(k,v)=>{try{localStorage.setItem('jar-'+k,v)}catch(e){}};
-let name=get('name'),id='',busy=false;
-const SAY={server:'The jar got stuck. Try again.',net:"Couldn't reach the jar. Your note is still here, so try again."};
+let word=get('word'),name=get('name'),id='',busy=false;
+const SAY={word:"That's not the word. Try again.",wait:'Too many tries. Wait 10 minutes.',setup:'Almost ready: change SECRET_WORD in the script, then deploy a new version.',server:'The jar got stuck. Try again.',net:"Couldn't reach the jar. Your note is still here, so try again."};
 function jar(n){const N=Math.min(n.length,112);let s='';
  for(let i=0;i<N;i++){const k=n[n.length-N+i],r=Math.floor(i/8),x=48+(i%8)*25.5+(r%2)*4,y=292-r*15.5,a=((i*47)%30)-15;
   s+='<g transform="rotate('+a+' '+(x+12)+' '+(y+8)+')"><rect x="'+x+'" y="'+y+'" width="24" height="16" rx="3" fill="'+(k.name==='Matt'?'#12ae5b':'#f6bcd8')+'" stroke="#07693a" stroke-width="1.5"/><path d="M'+(x+12)+' '+y+'v16" stroke="#07693a" stroke-width="1"/></g>'}
  $('jar').innerHTML='<path d="M62 52C30 66 28 84 28 108V286Q28 320 62 320H238Q272 320 272 286V108C272 84 270 66 238 52Z" fill="#eefaf4"/>'+s+
  '<path d="M62 52C30 66 28 84 28 108V286Q28 320 62 320H238Q272 320 272 286V108C272 84 270 66 238 52Z" fill="none" stroke="#07693a" stroke-width="6"/><path d="M46 112V206" stroke="#fff" stroke-width="8" stroke-linecap="round"/><rect x="52" y="12" width="196" height="42" rx="9" fill="#12ae5b" stroke="#07693a" stroke-width="6"/><path d="M78 15V51M126 15V51M174 15V51M222 15V51" stroke="#fff" stroke-width="16"/><rect x="52" y="12" width="196" height="42" rx="9" fill="none" stroke="#07693a" stroke-width="6"/>'}
 const day=t=>new Date(t).toLocaleString([],{weekday:'long',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
-function draw(d){const n=d.notes.sort((a,b)=>a.t-b.t);jar(n);$('all').hidden=!n.length;
+function draw(d){const n=d.notes.sort((a,b)=>a.t-b.t);jar(n);$('gate').hidden=true;$('add').hidden=false;$('all').hidden=!n.length;
  const when=d.opensOn?new Date(d.opensOn+'T12:00').toLocaleDateString([],{month:'long',day:'numeric',year:'numeric'}):'';
  $('count').textContent=n.length+(n.length===1?' note':' notes')+' in the jar.'+(d.open?'':' Sealed until '+when+'.');
  $('list').replaceChildren(...n.slice().reverse().map(x=>{const l=document.createElement('li'),s=document.createElement('small'),p=document.createElement('p');s.textContent=day(x.t);p.textContent=d.open?x.text:x.name+' added a note';if(d.open)s.textContent+=' · '+x.name;l.append(s,p);return l}))}
 const who=()=>document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===name));
 async function call(extra){if(busy)return false;if(!SCRIPT_URL.startsWith('https')){$('msg').textContent="The jar isn't connected yet.";return false}
  busy=true;$('send').disabled=true;$('msg').textContent='One second...';let d;
- try{d=await(await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(extra)})).json()}catch(e){d={error:'net'}}
+ try{d=await(await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify({word,...extra})})).json()}catch(e){d={error:'net'}}
  busy=false;$('send').disabled=false;
- if(d.error){$('msg').textContent=SAY[d.error]||SAY.server;return false}
- $('msg').textContent='';draw(d);return true}
+ if(d.error){$('msg').textContent=SAY[d.error]||SAY.server;if(d.error==='word'){put('word','');$('gate').hidden=false;$('add').hidden=true}return false}
+ put('word',word);$('msg').textContent='';draw(d);return true}
+$('gate').onsubmit=e=>{e.preventDefault();word=$('word').value.trim();if(word)call({})};
 document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{name=b.dataset.n;put('name',name);who()});
 $('text').value=get('draft');$('text').oninput=()=>{id='';put('draft',$('text').value)};
 $('add').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim();if(!name){$('msg').textContent='Tap your name first.';return}if(!text){$('msg').textContent='Write something first.';return}
  id=id||Date.now().toString(36)+Math.random().toString(36).slice(2);// a retry reuses the id, so a note is never saved twice
  const sent=$('text').value;if(await call({name,text,id})){id='';if($('text').value===sent){$('text').value='';put('draft','')}$('msg').textContent="It's in the jar!"}};
-who();jar([]);call({});
+who();jar([]);if(word)call({});
 }
 </script></body></html>
