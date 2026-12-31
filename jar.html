@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Our jar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{--g:#12ae5b;--d:#07693a;--ink:#15201a;--p:#f6bcd8}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);color-scheme:light;font:18px/1.45 'Patrick Hand','Comic Sans MS',cursive;overflow-x:clip}
+h1,h2{font-family:Gaegu,'Patrick Hand',cursive;line-height:1.08;margin:0;color:var(--d)}h1{font-size:46px;text-align:center}h2{font-size:32px}p{margin:8px 0}
+main{max-width:560px;margin:auto;padding:22px 16px 44px}[hidden]{display:none!important}
+.check{height:26px;background:repeating-linear-gradient(90deg,var(--g) 0 44px,#fff 44px 88px);border-block:5px solid var(--g)}
+#count{text-align:center;margin:4px auto 6px;max-width:28em}#jar{display:block;width:min(70%,270px);margin:auto}
+button,input,textarea{font:inherit;font-size:20px;min-height:50px;border:3px solid var(--d);border-radius:16px 20px 14px 22px;background:#fff;color:var(--ink);padding:9px 16px;width:100%}
+textarea{min-height:120px;resize:vertical;display:block}button{color:var(--d);cursor:pointer;touch-action:manipulation}button.go{background:var(--d);color:#fff}button:disabled{opacity:.55}
+:focus-visible{outline:4px solid var(--p);outline-offset:3px}
+.card{margin-top:20px;padding:20px 18px;border:4px solid var(--g);border-radius:22px 28px 20px 30px;display:grid;gap:12px}
+.who{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.who [aria-pressed=true]{background:var(--p);color:var(--ink)}
+#msg{text-align:center;min-height:27px}
+#list{list-style:none;margin:12px 0 0;padding:0}#list li{border-bottom:2px solid #cdeedb;padding:12px 0}#list small{font-size:16px;color:var(--d)}#list p{margin:2px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:21px}
+</style></head><body><div class="check"></div><main>
+<h1>Our jar</h1><p id="count">One little note at a time.</p>
+<svg id="jar" viewBox="0 0 300 330" role="img" aria-label="A glass jar of folded notes"></svg>
+<form class="card" id="add"><h2>Add a note</h2>
+<div class="who"><button type="button" data-n="Bea">I'm Bea</button><button type="button" data-n="Matt">I'm Matt</button></div>
+<textarea id="text" maxlength="1000" aria-label="Your note" placeholder="Today..."></textarea><button class="go" id="send">Drop it in</button></form>
+<p id="msg" role="status"></p>
+<section id="all" hidden><h2>In the jar</h2><ul id="list"></ul></section>
+</main><div class="check"></div>
+<script>
+{
+const SCRIPT_URL='https://script.google.com/macros/s/AKfycbzvqd13jQlL6FPzbamdtb3dpuMWLZV5UZbgCQCWrEzdaYbdSqhs1vPr7Kk382n5nyqt4g/exec';
+const $=i=>document.getElementById(i),get=k=>{try{return localStorage.getItem('jar-'+k)||''}catch(e){return''}},put=(k,v)=>{try{localStorage.setItem('jar-'+k,v)}catch(e){}};
+let name=get('name'),id='',busy=false;
+const SAY={server:'The jar got stuck. Try again.',net:"Couldn't reach the jar. Your note is still here, so try again."};
+function jar(n){const N=Math.min(n.length,112);let s='';
+ for(let i=0;i<N;i++){const k=n[n.length-N+i],r=Math.floor(i/8),x=48+(i%8)*25.5+(r%2)*4,y=292-r*15.5,a=((i*47)%30)-15;
+  s+='<g transform="rotate('+a+' '+(x+12)+' '+(y+8)+')"><rect x="'+x+'" y="'+y+'" width="24" height="16" rx="3" fill="'+(k.name==='Matt'?'#12ae5b':'#f6bcd8')+'" stroke="#07693a" stroke-width="1.5"/><path d="M'+(x+12)+' '+y+'v16" stroke="#07693a" stroke-width="1"/></g>'}
+ $('jar').innerHTML='<path d="M62 52C30 66 28 84 28 108V286Q28 320 62 320H238Q272 320 272 286V108C272 84 270 66 238 52Z" fill="#eefaf4"/>'+s+
+ '<path d="M62 52C30 66 28 84 28 108V286Q28 320 62 320H238Q272 320 272 286V108C272 84 270 66 238 52Z" fill="none" stroke="#07693a" stroke-width="6"/><path d="M46 112V206" stroke="#fff" stroke-width="8" stroke-linecap="round"/><rect x="52" y="12" width="196" height="42" rx="9" fill="#12ae5b" stroke="#07693a" stroke-width="6"/><path d="M78 15V51M126 15V51M174 15V51M222 15V51" stroke="#fff" stroke-width="16"/><rect x="52" y="12" width="196" height="42" rx="9" fill="none" stroke="#07693a" stroke-width="6"/>'}
+const day=t=>new Date(t).toLocaleString([],{weekday:'long',month:'long',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'});
+function draw(d){const n=d.notes.sort((a,b)=>a.t-b.t);jar(n);$('all').hidden=!n.length;
+ const when=d.opensOn?new Date(d.opensOn+'T12:00').toLocaleDateString([],{month:'long',day:'numeric',year:'numeric'}):'';
+ $('count').textContent=n.length+(n.length===1?' note':' notes')+' in the jar.'+(d.open?'':' Sealed until '+when+'.');
+ $('list').replaceChildren(...n.slice().reverse().map(x=>{const l=document.createElement('li'),s=document.createElement('small'),p=document.createElement('p');s.textContent=day(x.t);p.textContent=d.open?x.text:x.name+' added a note';if(d.open)s.textContent+=' · '+x.name;l.append(s,p);return l}))}
+const who=()=>document.querySelectorAll('[data-n]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===name));
+async function call(extra){if(busy)return false;if(!SCRIPT_URL.startsWith('https')){$('msg').textContent="The jar isn't connected yet.";return false}
+ busy=true;$('send').disabled=true;$('msg').textContent='One second...';let d;
+ try{d=await(await fetch(SCRIPT_URL,{method:'POST',body:JSON.stringify(extra)})).json()}catch(e){d={error:'net'}}
+ busy=false;$('send').disabled=false;
+ if(d.error){$('msg').textContent=SAY[d.error]||SAY.server;return false}
+ $('msg').textContent='';draw(d);return true}
+document.querySelectorAll('[data-n]').forEach(b=>b.onclick=()=>{name=b.dataset.n;put('name',name);who()});
+$('text').value=get('draft');$('text').oninput=()=>{id='';put('draft',$('text').value)};
+$('add').onsubmit=async e=>{e.preventDefault();const text=$('text').value.trim();if(!name){$('msg').textContent='Tap your name first.';return}if(!text){$('msg').textContent='Write something first.';return}
+ id=id||Date.now().toString(36)+Math.random().toString(36).slice(2);// a retry reuses the id, so a note is never saved twice
+ const sent=$('text').value;if(await call({name,text,id})){id='';if($('text').value===sent){$('text').value='';put('draft','')}$('msg').textContent="It's in the jar!"}};
+who();jar([]);call({});
+}
+</script></body></html>
